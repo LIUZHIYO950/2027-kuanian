@@ -87,29 +87,18 @@
     opacity: .92;
   }
 
-  /* 音乐开关 */
-  #musicBtn {
-    position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 14px);
-    right: 14px;
-    z-index: 9;
-    width: 40px; height: 40px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    border: 1px solid rgba(246,207,125,.4);
-    background: rgba(8,9,14,.5);
-    color: #f6cf7d;
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    opacity: 0; pointer-events: none;
-    transition: opacity .8s ease, border-color .3s ease, color .3s ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-  #musicBtn.show { opacity: .88; pointer-events: auto; }
-  #musicBtn.off { color: rgba(246,207,125,.42); border-color: rgba(246,207,125,.2); }
+  /* 右下角媒体控制 */
+  #musicBtn{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:31;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(246,207,125,.5);background:rgba(8,9,14,.78);color:#f6cf7d;font-size:20px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease}
+  #musicBtn.show{opacity:.95;pointer-events:auto;transform:translateY(0)}
+  #musicBtn.off{color:rgba(246,207,125,.45);border-color:rgba(246,207,125,.22)}
+  #musicPanel{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:32;width:min(300px,calc(100vw - 32px));padding:16px;border:1px solid rgba(246,207,125,.28);border-radius:18px;background:rgba(8,13,28,.96);box-shadow:0 16px 48px rgba(0,0,0,.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);transition:opacity .22s ease,transform .22s ease,visibility .22s ease}
+  #musicPanel.show{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+  .music-panel-title{font-size:12px;letter-spacing:.18em;color:#ffe2a8;margin-bottom:12px}
+  .music-panel-controls{display:flex;align-items:center;gap:10px}
+  .music-control-btn{flex:1;min-height:40px;border:1px solid rgba(246,207,125,.35);border-radius:12px;background:rgba(246,207,125,.1);color:#ffe3a8;font-size:13px;letter-spacing:.08em}
+  .music-volume-row{display:flex;align-items:center;gap:9px;margin-top:14px;color:rgba(246,222,183,.75);font-size:11px}
+  #musicVolumeControl{flex:1;min-width:0;accent-color:#e9bd72}
+  #musicVolumeValue{width:34px;text-align:right;font-variant-numeric:tabular-nums}
 
   /* 开始按钮 */
   #startBtn {
@@ -307,14 +296,21 @@
   <div class="custom-field"><label for="cardStyle">卡片风格</label><select id="cardStyle"><option value="gold">鎏金典藏</option><option value="blue">星夜蓝调</option><option value="red">新岁中国红</option><option value="ivory">暖白极简</option></select></div>
   <div class="custom-field full"><label for="customBlessing">专属祝福语（选填，不填写则随机生成）</label><textarea id="customBlessing" maxlength="100" placeholder="写一句只想对 TA 说的话……"></textarea></div>
  </div>
- <div class="volume-row"><span>♪ 背景音乐音量</span><input id="volumeControl" type="range" min="0" max="100" value="55"><span id="volumeValue">55%</span></div>
- <div style="display:flex;justify-content:center;margin-top:12px"><button id="customGenerateBtn" class="pv-btn primary" type="button">生成祝福图片</button></div>
+ <div style="display:flex;justify-content:center;margin-top:12px"><button id="customGenerateBtn" class="pv-btn primary" type="button">确认并生成图片</button></div>
 </div>
 </div>
   <div id="bottomBar">
     <button id="genBtn" type="button">生成祝福图片</button>
     <div id="creditBottom"><span>策划：刘之遥</span><span>制作：遥构矩阵 · Marvis · ChatGPT</span></div>
-    <button id="musicBtn" type="button" aria-label="背景音乐开关" title="背景音乐"><span id="musicIcon">♪</span></button>
+  </div>
+  <button id="musicBtn" type="button" aria-label="打开媒体控制" title="媒体控制"><span id="musicIcon">♫</span></button>
+  <div id="musicPanel" aria-hidden="true">
+    <div class="music-panel-title">背景音乐控制</div>
+    <div class="music-panel-controls">
+      <button id="musicPlayBtn" class="music-control-btn" type="button">暂停</button>
+      <button id="musicNextBtn" class="music-control-btn" type="button">下一首</button>
+    </div>
+    <div class="music-volume-row"><span>音量</span><input id="musicVolumeControl" type="range" min="0" max="100" value="55"><span id="musicVolumeValue">55%</span></div>
   </div>
 
   <div id="previewMask">
@@ -1162,6 +1158,11 @@
   /* ================= 背景音乐（全部程序合成，每次打开随机一首） ================= */
   var musicBtn = $('musicBtn');
   var musicIcon = $('musicIcon');
+  var musicPanel = $('musicPanel');
+  var musicPlayBtn = $('musicPlayBtn');
+  var musicNextBtn = $('musicNextBtn');
+  var musicVolumeControl = $('musicVolumeControl');
+  var musicVolumeValue = $('musicVolumeValue');
   var ACTX = window.AudioContext || window.webkitAudioContext;
   var MUS = { ctx: null, master: null, bus: null, on: true, volume: .55, style: null, timer: null, nextTime: 0, step: 0, deg: 0 };
 
@@ -1304,17 +1305,44 @@
     }
   }
 
-  var volumeControl=$('volumeControl'),volumeValue=$('volumeValue');
   function setMusicVolume(v){
     MUS.volume=Math.max(0,Math.min(1,Number(v)/100));
-    volumeValue.textContent=Math.round(MUS.volume*100)+'%';
+    musicVolumeValue.textContent=Math.round(MUS.volume*100)+'%';
     if(MUS.ctx&&MUS.master&&MUS.on){MUS.master.gain.cancelScheduledValues(MUS.ctx.currentTime);MUS.master.gain.setTargetAtTime(.85*MUS.volume,MUS.ctx.currentTime,.08);}
   }
-  volumeControl.addEventListener('input',function(){setMusicVolume(volumeControl.value);});
-  setMusicVolume(volumeControl.value);
+  musicVolumeControl.addEventListener('input',function(){setMusicVolume(musicVolumeControl.value);});
+  setMusicVolume(musicVolumeControl.value);
+  function updateMusicControls(){
+    musicPlayBtn.textContent=MUS.on?'暂停':'播放';
+    musicBtn.classList.toggle('off',!MUS.on);
+    musicIcon.textContent=MUS.on?'♫':'♪';
+  }
   musicBtn.addEventListener('click', function () {
-    if (!MUS.ctx) { musStart(); musSetOn(true); return; }
-    musSetOn(!MUS.on);
+    musicPanel.classList.toggle('show');
+    musicPanel.setAttribute('aria-hidden',musicPanel.classList.contains('show')?'false':'true');
+    if(!MUS.ctx){musStart();MUS.on=true;updateMusicControls();}
+  });
+  musicPlayBtn.addEventListener('click',function(){
+    if(!MUS.ctx){musStart();MUS.on=true;}else{musSetOn(!MUS.on);}
+    updateMusicControls();
+  });
+  function musNextTrack(){
+    if(!MUS.ctx){musStart();updateMusicControls();return;}
+    var now=MUS.ctx.currentTime;
+    MUS.master.gain.cancelScheduledValues(now);
+    MUS.master.gain.setTargetAtTime(0,now,.08);
+    MUS.style=pickStyle();
+    MUS.step=0;
+    MUS.deg=Math.floor(Math.random()*4)+1;
+    MUS.nextTime=now+.18;
+    if(MUS.on)MUS.master.gain.setTargetAtTime(.85*MUS.volume,now+.18,.35);
+  }
+  musicNextBtn.addEventListener('click',function(){musNextTrack();updateMusicControls();});
+  document.addEventListener('click',function(e){
+    if(!musicPanel.contains(e.target)&&!musicBtn.contains(e.target)){
+      musicPanel.classList.remove('show');
+      musicPanel.setAttribute('aria-hidden','true');
+    }
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -1553,7 +1581,7 @@
 
       genBtn.classList.remove('loading');
       customGenerateBtn.classList.remove('loading');
-      customGenerateBtn.textContent = '再生成一张';
+      customGenerateBtn.textContent = '确认并生成图片';
       genBtn.textContent = '生成祝福图片';
     }
   }
@@ -1575,10 +1603,10 @@
   customPanel.addEventListener('click', function (e) { e.stopPropagation(); });
   customGenerateBtn.addEventListener('click', function () {
     if (customGenerateBtn.classList.contains('loading')) return;
-    closeCustomPanel();
     customGenerateBtn.classList.add('loading');
-    customGenerateBtn.textContent = '生成中…';
+    customGenerateBtn.textContent = '正在生成图片…';
     genBtn.classList.add('loading');
+    closeCustomPanel();
     setTimeout(generateImage, 60);
   });
 
