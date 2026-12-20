@@ -292,9 +292,9 @@
 <div id="customPanel" role="dialog" aria-modal="true" aria-label="个性化祝福设置">
  <div class="custom-heading"><strong>写下专属祝福</strong><span>每一份心意，都值得被珍藏</span></div>
  <div class="custom-grid">
-  <div class="custom-field"><label for="recipientName">送给谁</label><input id="recipientName" type="text" maxlength="16" value="我" placeholder="例如：亲爱的朋友"></div>
+  <div class="custom-field"><label for="recipientName">送给谁（选填）</label><input id="recipientName" type="text" maxlength="16" placeholder="例如：亲爱的朋友"></div>
   <div class="custom-field"><label for="cardStyle">卡片风格</label><select id="cardStyle"><option value="gold">鎏金典藏</option><option value="blue">星夜蓝调</option><option value="red">新岁中国红</option><option value="ivory">暖白极简</option></select></div>
-  <div class="custom-field full"><label for="customBlessing">专属祝福语</label><textarea id="customBlessing" maxlength="100" placeholder="写一句只想对 TA 说的话……">天天开心</textarea></div>
+  <div class="custom-field full"><label for="customBlessing">专属祝福语（选填，不填写则随机生成）</label><textarea id="customBlessing" maxlength="100" placeholder="写一句只想对 TA 说的话……"></textarea></div>
  </div>
  <div style="display:flex;justify-content:center;margin-top:12px"><button id="customGenerateBtn" class="pv-btn primary" type="button">确认并生成图片</button></div>
 </div>
@@ -1412,8 +1412,8 @@
   }
 
   function generateImage() {
-    var recipient=($('recipientName').value||'').trim().slice(0,16) || '我';
-    var customBlessing=($('customBlessing').value||'').trim().slice(0,100) || '天天开心';
+    var recipient=($('recipientName').value||'').trim().slice(0,16);
+    var customBlessing=($('customBlessing').value||'').trim().slice(0,100);
     var cardStyle=$('cardStyle').value||'gold';
     var theme={
       gold:{a:'#f6cf7d',b:'#fff2d0',c:'#d99b3f',glow:'rgba(255,190,90,.6)'},
