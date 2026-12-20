@@ -295,6 +295,7 @@
   <div class="custom-field"><label for="recipientName">送给谁（选填）</label><input id="recipientName" type="text" maxlength="16" placeholder="例如：亲爱的朋友"></div>
   <div class="custom-field"><label for="cardStyle">卡片风格</label><select id="cardStyle"><option value="gold">鎏金典藏</option><option value="blue">星夜蓝调</option><option value="red">新岁中国红</option><option value="ivory">暖白极简</option></select></div>
   <div class="custom-field full"><label for="customBlessing">专属祝福语（选填，不填写则随机生成）</label><textarea id="customBlessing" maxlength="100" placeholder="写一句只想对 TA 说的话……"></textarea></div>
+  <div class="custom-field full"><label for="customSignature">图片署名（选填，留空使用默认署名）</label><input id="customSignature" type="text" maxlength="60" placeholder="输入想显示在图片上的署名"></div>
  </div>
  <div style="display:flex;justify-content:center;margin-top:12px"><button id="customGenerateBtn" class="pv-btn primary" type="button">确认并生成图片</button></div>
 </div>
@@ -1418,6 +1419,7 @@
   function generateImage() {
     var recipient=($('recipientName').value||'').trim().slice(0,16);
     var customBlessing=($('customBlessing').value||'').trim().slice(0,100);
+    var signature=($('customSignature').value||'').trim().slice(0,60) || '刘之遥 · 遥构矩阵 · Marvis · ChatGPT';
     var cardStyle=$('cardStyle').value||'gold';
     var theme={
       gold:{a:'#f6cf7d',b:'#fff2d0',c:'#d99b3f',glow:'rgba(255,190,90,.6)'},
@@ -1568,7 +1570,17 @@
       }
       c.shadowBlur = 0;
 
-      c.save();c.textAlign='center';c.textBaseline='middle';c.font='400 '+Math.round(w*.018)+'px "PingFang SC","Microsoft YaHei",sans-serif';c.fillStyle='rgba(255,240,215,.72)';c.fillText('愿 2027 的每一天，都有值得期待的光',w/2,h*.91);c.restore();
+      c.save();
+      c.textAlign='center';c.textBaseline='middle';
+      c.font='400 '+Math.round(w*.018)+'px "PingFang SC","Microsoft YaHei",sans-serif';
+      c.fillStyle='rgba(255,240,215,.72)';
+      c.fillText('愿 2027 的每一天，都有值得期待的光',w/2,h*.895);
+      var signSize=Math.round(w*.017);
+      c.font='400 '+signSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
+      while(c.measureText(signature).width>w*.78 && signSize>12){signSize-=1;c.font='400 '+signSize+'px "PingFang SC","Microsoft YaHei",sans-serif';}
+      c.fillStyle='rgba(255,226,178,.82)';
+      c.fillText(signature,w/2,h*.95);
+      c.restore();
 
       // 8. 输出
       var dataUrl = cv.toDataURL('image/png');
