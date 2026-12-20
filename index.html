@@ -259,6 +259,20 @@
     #centerStage { padding-bottom: 16vh; }
     #titleBox { top: 42%; }
   }
+
+#introLine{margin-bottom:2em;text-align:center;color:rgba(246,207,125,.72);font-size:clamp(11px,3vw,14px);letter-spacing:.25em;animation:introFloat 4s ease-in-out infinite}
+@keyframes introFloat{0%,100%{transform:translateY(0);opacity:.72}50%{transform:translateY(-5px);opacity:1}}
+#customPanel{position:fixed;z-index:7;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 17vh);width:min(560px,90vw);transform:translate(-50%,18px);opacity:0;pointer-events:none;padding:14px;border:1px solid rgba(246,207,125,.22);border-radius:18px;background:rgba(8,13,28,.84);box-shadow:0 18px 55px rgba(0,0,0,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .8s ease,transform .8s ease}
+#customPanel.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.custom-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.custom-heading strong{color:#ffe2a8;font-size:13px;letter-spacing:.16em}.custom-heading span{color:rgba(246,207,125,.5);font-size:10px}
+.custom-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.custom-field{display:flex;flex-direction:column;gap:5px;min-width:0}.custom-field.full{grid-column:1/-1}.custom-field label{color:rgba(246,222,183,.7);font-size:11px}
+.custom-field input,.custom-field textarea,.custom-field select{width:100%;min-width:0;border:1px solid rgba(246,207,125,.2);border-radius:9px;background:rgba(0,0,0,.25);color:#fff0d0;padding:9px;font:inherit;font-size:13px;outline:none}
+.custom-field textarea{min-height:42px;max-height:70px;resize:vertical}.custom-field select option{background:#101522}
+.volume-row{display:flex;align-items:center;gap:10px;margin-top:9px;color:rgba(246,222,183,.7);font-size:11px}#volumeControl{flex:1;accent-color:#e9bd72}#volumeValue{width:32px;text-align:right}
+#shareBtn{padding:.78em 1.5em;border-radius:999px;font-size:14px;font-weight:600;letter-spacing:.12em;cursor:pointer;border:1px solid rgba(246,207,125,.5);color:#ffe3a8;background:rgba(246,207,125,.1)}
+#previewMask{overflow-y:auto}#previewImg{object-fit:contain}
+@media(max-width:520px){#customPanel{width:92vw;bottom:calc(env(safe-area-inset-bottom,0px) + 16vh);padding:11px}.custom-field input,.custom-field textarea,.custom-field select{font-size:12px;padding:8px}.pv-actions{flex-wrap:wrap;justify-content:center}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -271,7 +285,8 @@
   <div id="fxLayer"></div>
 
   <div id="centerStage">
-    <button id="startBtn" type="button">开 始</button>
+    <div id="introLine">把这一年的温柔，写进下一年的开始</div>
+    <button id="startBtn" type="button">开 启 旅 程</button>
     <div id="creditStart"><span>策划：刘之遥</span><span>制作：遥构矩阵 · Marvis</span></div>
   </div>
 
@@ -281,6 +296,16 @@
     <div id="titleSub">2027 · 新年快乐</div>
   </div>
 
+
+<div id="customPanel" aria-label="个性化祝福设置">
+ <div class="custom-heading"><strong>写下专属祝福</strong><span>每一份心意，都值得被珍藏</span></div>
+ <div class="custom-grid">
+  <div class="custom-field"><label for="recipientName">送给谁（选填）</label><input id="recipientName" type="text" maxlength="16" placeholder="例如：亲爱的朋友"></div>
+  <div class="custom-field"><label for="cardStyle">卡片风格</label><select id="cardStyle"><option value="gold">鎏金典藏</option><option value="blue">星夜蓝调</option><option value="red">新岁中国红</option><option value="ivory">暖白极简</option></select></div>
+  <div class="custom-field full"><label for="customBlessing">专属祝福语（选填，不填写则随机生成）</label><textarea id="customBlessing" maxlength="100" placeholder="写一句只想对 TA 说的话……"></textarea></div>
+ </div>
+ <div class="volume-row"><span>♪ 背景音乐音量</span><input id="volumeControl" type="range" min="0" max="100" value="55"><span id="volumeValue">55%</span></div>
+</div>
   <div id="bottomBar">
     <button id="genBtn" type="button">生成祝福图片</button>
     <div id="creditBottom"><span>策划：刘之遥</span><span>制作：遥构矩阵 · Marvis</span></div>
@@ -292,6 +317,7 @@
     <div id="pvTip">长按图片可保存到相册</div>
     <div class="pv-actions">
       <a id="saveBtn" class="pv-btn primary" download="跨年祝福_2027.png">保存图片</a>
+      <button id="shareBtn" type="button">分享祝福</button>
       <button id="closePv" class="pv-btn" type="button">关闭</button>
     </div>
   </div>
@@ -1129,7 +1155,7 @@
   var musicBtn = $('musicBtn');
   var musicIcon = $('musicIcon');
   var ACTX = window.AudioContext || window.webkitAudioContext;
-  var MUS = { ctx: null, master: null, bus: null, on: true, style: null, timer: null, nextTime: 0, step: 0, deg: 0 };
+  var MUS = { ctx: null, master: null, bus: null, on: true, volume: .55, style: null, timer: null, nextTime: 0, step: 0, deg: 0 };
 
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -1247,7 +1273,7 @@
     MUS.style = pickStyle();
     MUS.step = 0; MUS.deg = Math.floor(Math.random() * 4) + 1;
     MUS.nextTime = MUS.ctx.currentTime + .12;
-    MUS.master.gain.linearRampToValueAtTime(.85, MUS.ctx.currentTime + 2.6);
+    MUS.master.gain.linearRampToValueAtTime(.85 * MUS.volume, MUS.ctx.currentTime + 2.6);
     MUS.timer = setInterval(musTick, 120);
     musTick();
   }
@@ -1261,7 +1287,7 @@
         try { MUS.ctx.resume(); } catch (e) {}
         MUS.master.gain.cancelScheduledValues(MUS.ctx.currentTime);
         MUS.master.gain.setValueAtTime(MUS.master.gain.value, MUS.ctx.currentTime);
-        MUS.master.gain.linearRampToValueAtTime(.85, MUS.ctx.currentTime + 1.2);
+        MUS.master.gain.linearRampToValueAtTime(.85 * MUS.volume, MUS.ctx.currentTime + 1.2);
       } else {
         MUS.master.gain.cancelScheduledValues(MUS.ctx.currentTime);
         MUS.master.gain.setValueAtTime(MUS.master.gain.value, MUS.ctx.currentTime);
@@ -1270,6 +1296,14 @@
     }
   }
 
+  var volumeControl=$('volumeControl'),volumeValue=$('volumeValue');
+  function setMusicVolume(v){
+    MUS.volume=Math.max(0,Math.min(1,Number(v)/100));
+    volumeValue.textContent=Math.round(MUS.volume*100)+'%';
+    if(MUS.ctx&&MUS.master&&MUS.on){MUS.master.gain.cancelScheduledValues(MUS.ctx.currentTime);MUS.master.gain.setTargetAtTime(.85*MUS.volume,MUS.ctx.currentTime,.08);}
+  }
+  volumeControl.addEventListener('input',function(){setMusicVolume(volumeControl.value);});
+  setMusicVolume(volumeControl.value);
   musicBtn.addEventListener('click', function () {
     if (!MUS.ctx) { musStart(); musSetOn(true); return; }
     musSetOn(!MUS.on);
@@ -1298,6 +1332,7 @@
     setTimeout(function () {
       bottomBar.classList.add('show');
       musicBtn.classList.add('show');
+      $('customPanel').classList.add('show');
     }, 1700);
   }
 
@@ -1342,6 +1377,15 @@
   }
 
   function generateImage() {
+    var recipient=($('recipientName').value||'').trim().slice(0,16);
+    var customBlessing=($('customBlessing').value||'').trim().slice(0,100);
+    var cardStyle=$('cardStyle').value||'gold';
+    var theme={
+      gold:{a:'#f6cf7d',b:'#fff2d0',c:'#d99b3f',glow:'rgba(255,190,90,.6)'},
+      blue:{a:'#8fc9ff',b:'#e5f3ff',c:'#7197df',glow:'rgba(100,170,255,.6)'},
+      red:{a:'#ffb0a0',b:'#fff0d8',c:'#d65c55',glow:'rgba(255,100,90,.55)'},
+      ivory:{a:'#e8d9bd',b:'#fffaf0',c:'#b7a58a',glow:'rgba(230,210,175,.48)'}
+    }[cardStyle];
     var ar = VW / VH;
     var LONG_EDGE = 1600;
     var w, h;
@@ -1392,7 +1436,11 @@
       if (finished) return;
       finished = true;
 
-      // 3. 暗角
+      // 3. 风格色调
+      if(cardStyle==='blue'){c.fillStyle='rgba(12,34,76,.24)';c.fillRect(0,0,w,h);}
+      else if(cardStyle==='red'){c.fillStyle='rgba(90,8,20,.24)';c.fillRect(0,0,w,h);}
+      else if(cardStyle==='ivory'){c.fillStyle='rgba(120,100,70,.12)';c.fillRect(0,0,w,h);}
+      // 4. 暗角
       var vg = c.createLinearGradient(0, 0, 0, h);
       vg.addColorStop(0, 'rgba(0,0,0,0.35)');
       vg.addColorStop(0.42, 'rgba(0,0,0,0.10)');
@@ -1435,13 +1483,13 @@
       // 5. 顶部小字
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = '500 ' + Math.round(w * 0.024) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
-      c.fillStyle = 'rgba(246,207,125,0.78)';
+      c.fillStyle = theme.a;
       c.letterSpacing = '0.3em';
       c.fillText('2 0 2 7   N E W   Y E A R', w / 2, h * 0.075);
       c.letterSpacing = '0px';
 
-      // 6. 完整祝福（下半部）
-      var blessing = longPool.next();
+      // 7. 完整祝福（下半部）
+      var blessing = customBlessing || longPool.next();
       var maxTextW = w * 0.80;
       var fs = Math.round(w * 0.048);
       c.font = '600 ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
@@ -1454,7 +1502,8 @@
         lines = wrapText(c, blessing, maxTextW);
       }
       var lineH = fs * 1.62;
-      var startY = h * 0.60;
+      var startY = h * (recipient ? 0.63 : 0.60);
+      if(recipient){c.save();c.textAlign='center';c.textBaseline='middle';c.font='500 '+Math.round(w*.034)+'px "PingFang SC","Microsoft YaHei",sans-serif';c.fillStyle=theme.b;c.shadowColor=theme.glow;c.shadowBlur=18;c.fillText('致 '+recipient,w/2,h*.52);c.restore();}
       if (lines.length * lineH > h * 0.30) startY = h * 0.66 - (lines.length * lineH) / 2 + lineH / 2;
 
       // 祝福文字底衬
@@ -1469,9 +1518,9 @@
       for (var li = 0; li < lines.length; li++) {
         var y = startY + li * lineH;
         var tg = c.createLinearGradient(w * 0.2, y - fs, w * 0.8, y + fs);
-        tg.addColorStop(0, '#f6cf7d');
-        tg.addColorStop(0.5, '#fff2d0');
-        tg.addColorStop(1, '#e6b25f');
+        tg.addColorStop(0, theme.a);
+        tg.addColorStop(0.5, theme.b);
+        tg.addColorStop(1, theme.c);
         c.fillStyle = tg;
         c.shadowColor = 'rgba(255,170,60,0.55)';
         c.shadowBlur = fs * 0.5;
@@ -1480,7 +1529,9 @@
       }
       c.shadowBlur = 0;
 
-      // 7. 输出
+      c.save();c.textAlign='center';c.textBaseline='middle';c.font='400 '+Math.round(w*.018)+'px "PingFang SC","Microsoft YaHei",sans-serif';c.fillStyle='rgba(255,240,215,.72)';c.fillText('愿 2027 的每一天，都有值得期待的光',w/2,h*.91);c.restore();
+
+      // 8. 输出
       var dataUrl = cv.toDataURL('image/png');
       previewImg.src = dataUrl;
       saveBtn.href = dataUrl;
@@ -1488,15 +1539,10 @@
       previewMask.classList.add('show');
       pvTip.textContent = '长按图片可保存到相册';
 
-      // 自动触发下载（桌面端）
-      try {
-        var a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = '跨年祝福_2027.png';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } catch (e) {}
+      // 移动端由用户明确点击保存，避免意外下载
+      if(!/Android|iPhone|iPad|iPod|MicroMessenger/i.test(navigator.userAgent)){
+        try{var a=document.createElement('a');a.href=dataUrl;a.download='跨年祝福_2027.png';document.body.appendChild(a);a.click();document.body.removeChild(a);}catch(e){}
+      }
 
       genBtn.classList.remove('loading');
       genBtn.textContent = '再生成一张';
@@ -1510,6 +1556,17 @@
     setTimeout(generateImage, 60);
   });
 
+  $('shareBtn').addEventListener('click',async function(){
+    if(!previewImg.src)return;
+    try{
+      var response=await fetch(previewImg.src),blob=await response.blob();
+      var file=new File([blob],'2027-新年祝福.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({title:'2027 新年祝福',text:'把这份祝福送给你。',files:[file]});pvTip.textContent='祝福已交给分享面板';
+      }else if(navigator.share){await navigator.share({title:'2027 新年祝福',text:'把这份祝福送给你。'});pvTip.textContent='也可以保存图片后发送给朋友';}
+      else pvTip.textContent='当前浏览器暂不支持直接分享，请先保存图片';
+    }catch(err){if(err&&err.name!=='AbortError')pvTip.textContent='分享未完成，请保存图片后发送给朋友';}
+  });
   closePv.addEventListener('click', function () { previewMask.classList.remove('show'); });
   previewMask.addEventListener('click', function (e) {
     if (e.target === previewMask) previewMask.classList.remove('show');
